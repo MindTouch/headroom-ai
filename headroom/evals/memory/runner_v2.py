@@ -24,7 +24,14 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-import litellm
+# `litellm` is an optional dependency (see pyproject.toml [litellm] extra).
+# This module's litellm.completion() call sites do their own function-level
+# imports below; the top-level reference here is only used to keep type
+# hints and module attribute access working when the extra is installed.
+try:
+    import litellm  # type: ignore[import-not-found]
+except ImportError:  # pragma: no cover
+    litellm = None  # type: ignore[assignment]
 
 from headroom.evals.memory.locomo import (
     LOCOMO_CATEGORIES,

@@ -49,7 +49,13 @@ dependencies = [
     # Core: lightweight compression (SmartCrusher, ContentRouter, CCR, TOIN)
     "tiktoken>=0.5.0",            # Tokenizer for all compressors
     "pydantic>=2.0.0",            # Config and data models
-    "litellm>=1.86.2,<2.0",        # Model registry, pricing, and provider support
+    # NOTE: `litellm` was previously a hard runtime dep (used for model
+    # registry + pricing). It has been moved to the `litellm` optional
+    # extra so this package can be co-installed with FORKS of LiteLLM
+    # (e.g. MindTouch/litellm) where pinning a specific upstream litellm
+    # version creates a circular dep. Every direct `import litellm` in
+    # the source is already gated on a function-level lazy import or a
+    # `try: import litellm except ImportError: ...` guard.
     "click>=8.1.0",               # CLI framework
     "rich>=13.0.0",               # Rich terminal output
     "opentelemetry-api>=1.24.0",  # Safe no-op OTEL API for instrumentation
@@ -84,6 +90,14 @@ proxy-prod = [
 # AST-based code compression (tree-sitter)
 code = [
     "tree-sitter-language-pack>=0.10.0",
+]
+# LiteLLM integration: model registry, pricing, and proxy callback wiring.
+# Opt-in because the upstream pin is sometimes incompatible with workspaces
+# that vendor litellm themselves (forks, monorepos). All `import litellm`
+# call sites in the source are lazy or guarded; install this extra if you
+# use HeadroomCallback's pricing-aware paths or the litellm backend.
+litellm = [
+    "litellm>=1.86.2,<2.0",
 ]
 # ML-based compression with Kompress (ModernBERT).
 # (The legacy [llmlingua] extra was removed in 0.9.x — no live code path used it.
