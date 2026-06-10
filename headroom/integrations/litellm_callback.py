@@ -185,3 +185,63 @@ class HeadroomCallback:
     ) -> None:
         """Called after failed completion. No-op for now."""
         pass
+
+    # ------------------------------------------------------------------
+    # LiteLLM proxy-server hook contract.
+    #
+    # The methods above (async_pre_call_hook + async_success_handler +
+    # async_failure_handler) cover the in-process litellm.completion()
+    # path. The proxy server (`/v1/messages`, `/v1/chat/completions`)
+    # uses a wider CustomLogger interface that includes async_post_call_*
+    # hooks. When any are missing, the proxy 500s with:
+    #
+    #   AttributeError: type object 'HeadroomCallback' has no attribute
+    #   'async_post_call_success_hook'
+    #
+    # Reproduced on alpha-eks LiteLLM v1.83.14 via
+    # litellm_settings.callbacks=["..."] in the YAML config — every
+    # /v1/messages request returned HTTP 500 even though compression
+    # itself was registering correctly.
+    #
+    # Compression is purely a pre-call concern, so the post-call hooks
+    # are no-op passthroughs. They exist so the proxy's getattr lookups
+    # succeed.
+    # ------------------------------------------------------------------
+
+    async def async_post_call_success_hook(
+        self,
+        data: dict,
+        user_api_key_dict: Any,
+        response: Any,
+    ) -> Any:
+        """Proxy-mode no-op. Compression is done in async_pre_call_hook."""
+        return response
+
+    async def async_post_call_failure_hook(
+        self,
+        request_data: dict,
+        original_exception: Exception,
+        user_api_key_dict: Any,
+        traceback_str: str | None = None,
+    ) -> None:
+        """Proxy-mode no-op. We don't transform failure responses."""
+        return None
+
+    async def async_post_call_streaming_hook(
+        self,
+        user_api_key_dict: Any,
+        response: str,
+    ) -> Any:
+        """Proxy-mode no-op for streaming chunks."""
+        return response
+
+    async def async_post_call_response_headers_hook(
+        self,
+        data: dict,
+        user_api_key_dict: Any,
+        response: Any,
+        request_headers: Any = None,
+        litellm_call_info: Any = None,
+    ) -> Any:
+        """Proxy-mode no-op for response headers."""
+        return response
